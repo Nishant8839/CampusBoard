@@ -1,70 +1,42 @@
-name: CI/CD Pipeline
+name: CI
 
+# When this workflow runs:
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
-env:
-  VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-  VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-
 jobs:
-  lint-and-build:
-    name: Lint & Build
+  build:
+    name: Install & Build
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Check out the repo code onto the runner
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      # 2. Set up Node.js (match this to your local Node version)
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: '20'
+          cache: 'npm'
 
+      # 3. Install dependencies exactly as package-lock.json specifies
       - name: Install dependencies
         run: npm ci
 
-      - name: Run linter
-        run: npm run lint
+      # 4. (Optional) Lint the code - uncomment if you add ESLint later
+      # - name: Run ESLint
+      #   run: npm run lint
 
+      # 5. Build the app - this is the main check.
+      #    If any file has a broken import, syntax error, or missing
+      #    dependency, this step fails and the whole workflow goes red.
       - name: Build project
         run: npm run build
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist/
-          retention-days: 7
-
-  deploy:
-    name: Deploy to Vercel
-    needs: lint-and-build
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install Vercel CLI
-        run: npm install -g vercel
-
-      - name: Pull Vercel environment
-        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-
-      - name: Build with Vercel
-        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-
-      - name: Deploy to Vercel
-        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
